@@ -23,13 +23,12 @@ from tests.sample_data import (
     signed_drivers,
 )
 
-UNSEEDED = pytest.mark.xfail(strict=True, reason="built without random_state")
 METHODS = [
     "mutual_info",
-    pytest.param("extra_trees", marks=UNSEEDED),
+    "extra_trees",
     "seq_feature_selector",
-    pytest.param("random_forest", marks=UNSEEDED),
-    pytest.param("permutation_importance_svr", marks=UNSEEDED),
+    "random_forest",
+    "permutation_importance_svr",
 ]
 
 
