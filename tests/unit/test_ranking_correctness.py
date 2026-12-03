@@ -56,10 +56,6 @@ def test_random_forest_credits_each_feature_with_its_own_importance(drivers):
     assert method_order("random_forest", *drivers)[0] == "neg_strong"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="seq_feature_selector sorts by signed coefficient, so a negative driver is last",
-)
 def test_sequential_selector_ranks_by_size_not_sign(drivers):
     assert method_order("seq_feature_selector", *drivers)[:3] == SIGNED_DRIVERS
 

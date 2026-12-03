@@ -1,5 +1,6 @@
 import os
 
+import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 
@@ -107,27 +108,14 @@ def execute_feature_ranking_algorithm(algorithm, X, Y, feature_vars):
     elif algorithm == "seq_feature_selector":
         selected_features, X_scaled, selector = perform_feature_selection(X, Y, k_features)
 
-        regressor = LinearRegression()
         X_selected = X_scaled[:, list(selector.k_feature_idx_)]
-        regressor.fit(X_selected, Y)
-        feature_importances = regressor.coef_
-
-        feature_importances_filtered = [
-            feature_importances[i]
-            for i in range(len(feature_importances))
-            if i in selector.k_feature_idx_
-        ]
-        selected_features_filtered = [
-            selected_features[i]
-            for i in range(len(selected_features))
-            if i in selector.k_feature_idx_
-        ]
-
-        importance_df = pd.DataFrame(
-            {"Feature": selected_features_filtered, "Importance": feature_importances_filtered}
+        coefficients = LinearRegression().fit(X_selected, Y).coef_
+        # Features are standardised, so a coefficient's size is its importance;
+        # its sign is only the direction, and a strong negative driver matters
+        # as much as a strong positive one.
+        return pd.DataFrame(
+            {"Feature": selected_features, "Importance": np.abs(coefficients)}
         ).sort_values(by="Importance", ascending=False)
-
-        return importance_df
     elif algorithm == "random_forest":
         _, _, rf_regressor = random_forest(X, Y, len(feature_vars))
         # feature_importances_ follows X's column order; the selected names come
