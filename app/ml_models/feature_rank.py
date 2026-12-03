@@ -129,23 +129,12 @@ def execute_feature_ranking_algorithm(algorithm, X, Y, feature_vars):
 
         return importance_df
     elif algorithm == "random_forest":
-        k_features = len(feature_vars)
-        selected_features, X_scaled, rf_regressor = random_forest(X, Y, k_features)
-
-        importances = rf_regressor.feature_importances_
-        selected_feature_indices = [
-            i for i in range(len(feature_vars)) if feature_vars[i] in selected_features
-        ]
-        filtered_importances = [importances[i] for i in selected_feature_indices]
-
-        print("Length of selected_features:", len(selected_features))
-        print("Length of filtered_importances:", len(filtered_importances))
-
-        importance_df = pd.DataFrame(
-            {"Feature": selected_features, "Importance": filtered_importances}
+        _, _, rf_regressor = random_forest(X, Y, len(feature_vars))
+        # feature_importances_ follows X's column order; the selected names come
+        # back in importance order, so pairing the two scrambled every ranking.
+        return pd.DataFrame(
+            {"Feature": X.columns, "Importance": rf_regressor.feature_importances_}
         ).sort_values(by="Importance", ascending=False)
-
-        return importance_df
     else:
         return None
 

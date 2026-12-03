@@ -52,10 +52,6 @@ def drivers():
     return signed_drivers(rows=600)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="random_forest pairs names in argsort order with importances in column order",
-)
 def test_random_forest_credits_each_feature_with_its_own_importance(drivers):
     assert method_order("random_forest", *drivers)[0] == "neg_strong"
 
@@ -68,7 +64,6 @@ def test_sequential_selector_ranks_by_size_not_sign(drivers):
     assert method_order("seq_feature_selector", *drivers)[:3] == SIGNED_DRIVERS
 
 
-@pytest.mark.xfail(strict=True, reason="two of the four ranking methods produce inverted orders")
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_real_drivers_outrank_noise(seed):
     """2000 rows: at 600 the inverted methods are sometimes outvoted by luck."""
