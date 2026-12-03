@@ -14,7 +14,7 @@ from app.utils.filename_utils import (
     filename_rev_one_hot_encoded_dict_pkl,
 )
 from app.utils.os_utils import load_from_pickle, save_to_pickle
-from tests.sample_data import sales_frame, two_blobs
+from tests.sample_data import sales_frame, separated_groups, two_blobs
 
 
 @pytest.fixture(scope="module")
@@ -35,6 +35,11 @@ class TestGaussianClustering:
 
     def test_two_groups_give_two_segments(self, blobs):
         assert cluster.gaussian_clustering(blobs.copy(), ["f", "g"])[1] == 2
+
+    @pytest.mark.parametrize("groups, seed", [(2, 1), (3, 0), (5, 2)])
+    def test_number_of_segments_matches_groups(self, groups, seed):
+        """(2, 1) is the dataset where a single GMM start settled in a poor optimum."""
+        assert cluster.gaussian_clustering(separated_groups(groups, seed), ["f", "g"])[1] == groups
 
     def test_unknown_feature_raises(self, blobs):
         with pytest.raises(KeyError):

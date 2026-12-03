@@ -94,3 +94,11 @@ def signed_drivers(seed: int = 0, rows: int = 2000) -> tuple[pd.DataFrame, pd.Se
 def importance_frame(values: list[float]) -> pd.DataFrame:
     """One ranking method's output: features f0, f1, ... with the given importances."""
     return pd.DataFrame({"Feature": [f"f{i}" for i in range(len(values))], "Importance": values})
+
+
+def separated_groups(groups: int, seed: int = 0, rows_per_group: int = 60) -> pd.DataFrame:
+    """`groups` tight clusters far apart: the right number of segments is `groups`."""
+    rng = np.random.default_rng(seed)
+    centres = rng.uniform(-20, 20, (groups, 2))
+    points = np.vstack([rng.normal(c, 0.5, (rows_per_group, 2)) for c in centres])
+    return pd.DataFrame(points, columns=["f", "g"])

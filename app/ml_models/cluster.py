@@ -50,7 +50,11 @@ def gaussian_clustering(df, features):
     x_scaled = scaler.fit_transform(x)
 
     labels_by_k = {
-        k: GaussianMixture(k, covariance_type="full", random_state=0).fit_predict(x_scaled)
+        # One random start can settle in a poor local optimum (two clean groups
+        # scored 0.54 instead of 0.95), so keep the best of a few.
+        k: GaussianMixture(k, covariance_type="full", n_init=3, random_state=0).fit_predict(
+            x_scaled
+        )
         for k in SEGMENT_COUNTS
     }
     scores = {k: silhouette_score(x_scaled, labels) for k, labels in labels_by_k.items()}

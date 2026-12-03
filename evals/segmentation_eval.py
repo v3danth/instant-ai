@@ -20,16 +20,9 @@ import pandas as pd
 from app.ml_models import cluster
 from app.utils.filename_utils import filename_cluster_defs_dict_pkl, filename_raw_data_csv
 from app.utils.os_utils import list_sub_directories, load_from_pickle, save_to_pickle
-from tests.sample_data import NUMERIC_DRIVERS, sales_frame
+from tests.sample_data import NUMERIC_DRIVERS, sales_frame, separated_groups
 
 SEGMENT_FEATURES = NUMERIC_DRIVERS + ["Region", "Channel", "Customer Type"]
-
-
-def blobs(true_k: int, seed: int) -> pd.DataFrame:
-    rng = np.random.default_rng(seed)
-    centres = rng.uniform(-20, 20, (true_k, 2))
-    points = np.vstack([rng.normal(c, 0.5, (60, 2)) for c in centres])
-    return pd.DataFrame(points, columns=["f", "g"])
 
 
 def k_recovered(seeds_per_k: int = 3) -> dict[int, int]:
@@ -37,7 +30,7 @@ def k_recovered(seeds_per_k: int = 3) -> dict[int, int]:
     hits = {}
     for true_k in (2, 3, 4, 5):
         hits[true_k] = sum(
-            cluster.gaussian_clustering(blobs(true_k, seed), ["f", "g"])[1] == true_k
+            cluster.gaussian_clustering(separated_groups(true_k, seed), ["f", "g"])[1] == true_k
             for seed in range(seeds_per_k)
         )
     return hits
