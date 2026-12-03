@@ -255,6 +255,19 @@ class TestRanking:
 
 
 class TestSegmentRanking:
+    @pytest.mark.xfail(
+        strict=True, reason="the one-hot ranking has no way to exclude the project's other KPIs"
+    )
+    @pytest.mark.parametrize(
+        "body", [{}, {"kpi_list": KPI_LIST}], ids=["project-kpis", "request-kpis"]
+    )
+    def test_onehot_weights_exclude_other_kpis(self, client, project, body):
+        run_task(client, project, "features/onehot", {"path": [0], "kpi": KPI, **body})
+        weights = post(
+            client, project, "features/weight/onehot", {"path": [0], "kpi": KPI}
+        ).get_json()
+        assert "Margin" not in {w["feature"] for w in weights}
+
     def test_label_ranking_at_root(self, client, project):
         run_task(
             client,

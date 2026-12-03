@@ -73,3 +73,24 @@ def two_blobs(rows_per_blob: int = 40, seed: int = 5) -> pd.DataFrame:
     low = rng.normal(0, 0.1, (rows_per_blob, 2))
     high = rng.normal(10, 0.1, (rows_per_blob, 2))
     return pd.DataFrame(np.vstack([low, high]), columns=["f", "g"])
+
+
+SIGNED_DRIVERS = ["neg_strong", "pos_medium", "pos_weak"]
+NOISE_FEATURES = ["noise1", "noise2"]
+
+
+def signed_drivers(seed: int = 0, rows: int = 2000) -> tuple[pd.DataFrame, pd.Series]:
+    """Known truth with a negative driver: -10 * neg_strong + 3 * pos_medium + 1 * pos_weak.
+
+    The strongest driver is negative on purpose: "drives the KPI" is about size,
+    and a ranking that sorts by sign puts it last.
+    """
+    rng = np.random.default_rng(seed)
+    x = pd.DataFrame({name: rng.normal(size=rows) for name in SIGNED_DRIVERS + NOISE_FEATURES})
+    y = -10 * x.neg_strong + 3 * x.pos_medium + 1 * x.pos_weak + rng.normal(0, 1, rows)
+    return x, y.rename("target")
+
+
+def importance_frame(values: list[float]) -> pd.DataFrame:
+    """One ranking method's output: features f0, f1, ... with the given importances."""
+    return pd.DataFrame({"Feature": [f"f{i}" for i in range(len(values))], "Importance": values})

@@ -22,7 +22,7 @@ from app.ml_models.feature_ranking_ulits.random_forest import random_forest
 from app.ml_models.feature_ranking_ulits.seq_feature_selector import perform_feature_selection
 from app.utils.filename_utils import filename_feature_rank_list_pkl, filename_feature_rank_score_df
 from app.utils.os_utils import load_from_pickle
-from tests.sample_data import KPI, KPI_LIST, driver_frame, sales_frame
+from tests.sample_data import KPI, KPI_LIST, driver_frame, importance_frame, sales_frame
 
 FEATURES = ["strong", "weak", "noise"]
 
@@ -155,10 +155,6 @@ class TestNormalizeImportances:
 
 
 # ---- feature_rank pipeline -------------------------------------------------
-
-
-def importance_frame(values):
-    return pd.DataFrame({"Feature": [f"f{i}" for i in range(len(values))], "Importance": values})
 
 
 class TestExecuteAlgorithm:
