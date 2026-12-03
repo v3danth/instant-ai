@@ -135,6 +135,34 @@ class TestOptimisedClustering:
         save_to_pickle(["Units", "Discount", "Revenue"], str(tmp_path / "features.pkl"))
         return tmp_path
 
+    def run(self, folder):
+        cluster.optimised_clustering(
+            str(folder), str(folder / filename_raw_data_csv()), str(folder / "features.pkl")
+        )
+
+    @pytest.mark.xfail(
+        strict=True,
+        reason="definitions come from a separate Ward clustering, not from the segment's rows",
+    )
+    def test_definitions_describe_their_own_rows(self, segment_inputs):
+        self.run(segment_inputs)
+        definitions = load_from_pickle(str(segment_inputs / filename_cluster_defs_dict_pkl()))
+        for folder in sorted(segment_inputs.glob("cluster_*")):
+            rows = pd.read_csv(folder / filename_raw_data_csv())
+            means = definitions[int(folder.name.removeprefix("cluster_"))].set_index("feature")
+            assert means.loc["Units", "cluster_mean"] == pytest.approx(
+                rows["Units"].mean()
+            ), folder.name
+
+    @pytest.mark.xfail(
+        strict=True, reason="segment folders from an earlier split are never removed"
+    )
+    def test_resplit_removes_old_segments(self, segment_inputs):
+        stale = segment_inputs / "cluster_9" / "cluster_0"
+        stale.mkdir(parents=True)
+        self.run(segment_inputs)
+        assert not (segment_inputs / "cluster_9").exists()
+
     def test_segments_partition_the_rows(self, segment_inputs):
         cluster.optimised_clustering(
             str(segment_inputs),
