@@ -33,10 +33,6 @@ class TestGaussianClustering:
         high = set(labelled["hierarchical_cluster"][40:])
         assert not low & high
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="the silhouette scan uses n_components[1:], so it starts at 3 and can never pick 2 segments",
-    )
     def test_two_groups_give_two_segments(self, blobs):
         assert cluster.gaussian_clustering(blobs.copy(), ["f", "g"])[1] == 2
 

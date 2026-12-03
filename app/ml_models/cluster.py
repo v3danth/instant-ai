@@ -22,6 +22,9 @@ from app.utils.filename_utils import (
 )
 from app.utils.os_utils import load_from_pickle, save_to_pickle
 
+# Candidate numbers of segments; the one with the best silhouette is used.
+SEGMENT_COUNTS = range(2, 11)
+
 
 def optimised_clustering(
     directory_project, input_file_path_raw_data_csv, input_file_path_feature_rank_pkl
@@ -46,19 +49,14 @@ def gaussian_clustering(df, features):
     x = df[features]
     x_scaled = scaler.fit_transform(x)
 
-    n_components = np.arange(2, 11)
-
-    silhouette_scores = []
-    for n in n_components[1:]:
-        gmm = GaussianMixture(n, covariance_type="full", random_state=0)
-        labels = gmm.fit_predict(x_scaled)
-        score = silhouette_score(x_scaled, labels)
-        silhouette_scores.append(score)
-
-    optimal_silhouette_clusters = n_components[1:][np.argmax(silhouette_scores)]
-    best_gmm = GaussianMixture(n_components=optimal_silhouette_clusters, random_state=0)
-    df["hierarchical_cluster"] = best_gmm.fit_predict(x_scaled)
-    return df, optimal_silhouette_clusters
+    labels_by_k = {
+        k: GaussianMixture(k, covariance_type="full", random_state=0).fit_predict(x_scaled)
+        for k in SEGMENT_COUNTS
+    }
+    scores = {k: silhouette_score(x_scaled, labels) for k, labels in labels_by_k.items()}
+    best_k = max(scores, key=scores.get)
+    df["hierarchical_cluster"] = labels_by_k[best_k]
+    return df, best_k
 
 
 def hierarchical_clustering_to_csv(data, directory_project):
