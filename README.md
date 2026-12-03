@@ -124,6 +124,8 @@ numbers in the commit message:
 ```bash
 python -m evals.ranking_eval          # driver ranking (about 20 s)
 python -m evals.segmentation_eval     # segments, definitions, cost at 10k/20k rows (about 15 s)
+python -m evals.forecast_eval         # backtest vs a 28-day mean, what-if direction (about 10 s)
+python -m evals.forecast_eval --csv sales.csv   # the backtest on your own order data
 ```
 
 Tests marked `xfail` pin known bugs, each with its cause in the `reason`. When a fix
