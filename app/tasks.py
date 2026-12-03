@@ -24,7 +24,7 @@ from app.utils.filename_utils import filename_raw_data_csv, filename_time_series
 from app.utils.os_utils import save_to_pickle
 from config import Config
 
-redis_client = Redis(host=Config.REDIS_HOST, port=Config.REDIS_PORT)
+redis_client = Redis(host=Config.REDIS_HOST, port=Config.REDIS_PORT, db=Config.REDIS_DB)
 
 project_model = ProjectModel()
 

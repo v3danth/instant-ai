@@ -7,6 +7,7 @@ Read the Contributing information carefully before committing
 - [Contributing](#contributing)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Testing](#testing)
 - [Architecture Diagram](#architecture-diagram)
 - [License](#license)
 
@@ -100,6 +101,25 @@ To run the redis, execute the following command:
 ```bash
 redis-server
 ```
+
+## Testing
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+python -m pytest --cov=app    # with coverage
+```
+
+Every backend function has at least two passing cases and one bad-input case.
+`tests/unit` holds the pure functions and needs nothing else. `tests/api` holds the HTTP
+routes, Celery tasks, decorators and Mongo/Redis code; it needs MongoDB and Redis running
+locally and is skipped otherwise; no Celery worker is needed, because tasks run inline under test.
+Tests use their own storage (a temporary projects folder, the `instant-ai-test` database
+and Redis database 15), so real projects are never touched.
+
+Tests marked `xfail` pin known bugs, each with its cause in the `reason`. When a fix
+lands, the test starts passing and pytest fails it as `XPASS(strict)`: remove the
+marker in the same change.
 
 ## Architecture Diagram
 

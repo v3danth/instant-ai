@@ -27,3 +27,8 @@ celery_worker.log
 flask_app.log
 celery_app.log
 scripts/deploy.sh
+
+# Test coverage data
+.coverage
+coverage.json
+htmlcov/

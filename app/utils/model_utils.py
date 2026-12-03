@@ -9,7 +9,7 @@ from redis import Redis
 
 from config import Config
 
-redis_client = Redis(host=Config.REDIS_HOST, port=Config.REDIS_PORT)
+redis_client = Redis(host=Config.REDIS_HOST, port=Config.REDIS_PORT, db=Config.REDIS_DB)
 
 
 def get_project_columns(project_id, raw_data_file):
