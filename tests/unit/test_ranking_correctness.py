@@ -110,9 +110,6 @@ def test_onehot_ranking_excludes_other_kpis(tmp_path):
     assert not set(other_kpis) & set(scores["feature"])
 
 
-@pytest.mark.xfail(
-    strict=True, reason="compute_feature_rankings appends the KPI to the caller's list"
-)
 def test_compute_feature_rankings_leaves_kpi_list_alone(drivers):
     x, y = drivers
     kpis = ["other"]

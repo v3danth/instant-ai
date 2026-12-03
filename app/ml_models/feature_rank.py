@@ -59,10 +59,8 @@ def generate_optimized_feature_rankings_one_hot_encoded(
 
 
 def compute_feature_rankings(df, kpi, kpi_list):
-    if kpi not in kpi_list:
-        kpi_list.append(kpi)
-
-    feature_vars = [col for col in df.columns if col not in kpi_list]
+    outcomes = {*kpi_list, kpi}
+    feature_vars = [col for col in df.columns if col not in outcomes]
     X = df[feature_vars]
     Y = df[kpi]
 
