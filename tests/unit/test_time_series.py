@@ -13,7 +13,7 @@ from app.routes.time_series_routes import get_encoded_columns_for_column
 from app.utils import dynamic_time_series_utils as daily
 from tests.sample_data import DATE, KPI, sales_frame
 
-PANDAS_LAST = "time_series.py:151 calls DataFrame.last, removed in pandas 3"
+PANDAS_LAST = "plot_actual_vs_forecast calls DataFrame.last, removed in pandas 3"
 
 
 class StubModel:

@@ -1,0 +1,98 @@
+"""Forecast backtest: does the KPI forecast beat a flat recent average?
+
+Rolling origin: for each cutoff, train on everything before it, forecast the
+next 90 days exactly as the app does (KPI model + forecast regressors), and
+score against what happened. WAPE = total absolute error / total actual, on
+daily values and on calendar-month totals (what the dashboard plots).
+
+Rerun before and after any change to app/ml_models/time_series.py and quote
+both numbers in the commit message.
+
+    python -m evals.forecast_eval                  # built-in order history
+    python -m evals.forecast_eval --csv sales.csv  # your own data
+"""
+
+import argparse
+import logging
+import warnings
+
+import numpy as np
+import pandas as pd
+
+from app.ml_models import time_series
+from tests.sample_data import DATE, KPI, order_history
+
+HORIZON_DAYS = 90
+REGRESSOR_SETS = {"no regressors": [], "Units + Discount": ["Units", "Discount"]}
+
+
+def wape(predicted, actual) -> float:
+    return float(np.abs(np.asarray(predicted) - np.asarray(actual)).sum() / np.sum(actual) * 100)
+
+
+def app_forecast(train: pd.DataFrame, horizon: int, regressors: list) -> np.ndarray:
+    """The app's pipeline from a cutoff: fit, forecast regressors, predict."""
+    model = time_series.fit_kpi_model(train, DATE, KPI, regressors)
+    start = train[DATE].max() + pd.Timedelta(days=1)
+    end = start + pd.Timedelta(days=horizon - 1)
+    future = time_series.forecast_regressors_for_date_range(
+        start, end, train, regressors, DATE, horizon + 30
+    )
+    return model.predict(future)["yhat"].clip(lower=0).to_numpy()
+
+
+def recent_mean(train: pd.DataFrame, horizon: int) -> np.ndarray:
+    return np.full(horizon, train[KPI].tail(28).mean())
+
+
+def backtest(daily: pd.DataFrame, cutoffs: list[pd.Timestamp]) -> dict[str, dict[str, list]]:
+    daily = daily.set_index(DATE).asfreq("D", fill_value=0).reset_index()
+    models = {
+        f"app, {name}": (lambda t, h, r=r: app_forecast(t, h, r))
+        for name, r in REGRESSOR_SETS.items()
+    }
+    models["baseline: last-28-day mean"] = recent_mean
+    scores = {name: {"daily": [], "monthly": []} for name in models}
+    for cutoff in cutoffs:
+        train = daily[daily[DATE] < cutoff]
+        test = daily[daily[DATE] >= cutoff].head(HORIZON_DAYS)
+        for name, forecast in models.items():
+            predicted = forecast(train, len(test))
+            months = test[DATE].dt.to_period("M")
+            monthly = (
+                pd.DataFrame({"p": predicted, "a": test[KPI].to_numpy(), "m": months})
+                .groupby("m")
+                .sum()
+            )
+            scores[name]["daily"].append(wape(predicted, test[KPI]))
+            scores[name]["monthly"].append(wape(monthly["p"], monthly["a"]))
+    return scores
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--csv", help="order-level CSV with 'Order Date', 'Revenue', 'Units', 'Discount'"
+    )
+    args = parser.parse_args()
+    warnings.simplefilter("ignore")
+    for name in ("cmdstanpy", "prophet"):
+        logging.getLogger(name).setLevel(logging.ERROR)
+
+    raw = pd.read_csv(args.csv) if args.csv else order_history()
+    daily = time_series.daily_series(raw, DATE)
+    last = daily[DATE].max()
+    cutoffs = [last - pd.Timedelta(days=d) for d in (270, 180, 90)]
+    scores = backtest(daily, cutoffs)
+
+    print(
+        f"Backtest: {len(cutoffs)} cutoffs x {HORIZON_DAYS} days ({'your CSV' if args.csv else 'order_history'})"
+    )
+    print(f"{'model':32s} {'daily WAPE':>11s} {'monthly WAPE':>13s}   monthly per fold")
+    for name, s in scores.items():
+        folds = ", ".join(f"{v:.1f}" for v in s["monthly"])
+        print(f"{name:32s} {np.mean(s['daily']):10.1f}% {np.mean(s['monthly']):12.1f}%   {folds}")
+
+
+if __name__ == "__main__":
+    main()

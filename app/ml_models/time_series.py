@@ -5,9 +5,31 @@ from prophet import Prophet
 
 from app.data_preparation_ulits.aggregate import aggregate_columns_by_date
 from app.data_preparation_ulits.one_hot_encode import apply_one_hot_encoding
-from app.ml_models.feature_ranking_ulits.feature_ranking_time_series import (
-    ensemble_feature_importance_auto,
-)
+
+# Settings for the KPI model; evals/forecast_eval.py backtests them.
+PROPHET_CONFIG = {
+    "n_changepoints": 100,
+    "changepoint_prior_scale": 0.2,
+    "seasonality_mode": "multiplicative",
+    "yearly_seasonality": True,
+    "weekly_seasonality": True,
+    "daily_seasonality": True,
+}
+
+
+def daily_series(df: pd.DataFrame, date_column: str) -> pd.DataFrame:
+    """One row per date: categories become counts, numbers are summed."""
+    df = df.copy()
+    df[date_column] = pd.to_datetime(df[date_column])
+    encoded, _ = apply_one_hot_encoding(df)
+    return aggregate_columns_by_date(encoded, date_column=date_column)
+
+
+def fit_kpi_model(daily: pd.DataFrame, date_column: str, kpi: str, regressors: list) -> Prophet:
+    model = Prophet(**PROPHET_CONFIG)
+    for regressor in regressors:
+        model.add_regressor(regressor)
+    return model.fit(prepare_prophet_data(daily.copy(), date_column, kpi, regressors))
 
 
 def time_series_analysis(
@@ -25,46 +47,24 @@ def time_series_analysis(
     start_date = df[date_column].max()
     end_date = start_date + relativedelta(months=no_of_months)
     forecast_periods = (end_date - start_date).days + 30
-    df, encoder = apply_one_hot_encoding(df)
-    # regressors = ensemble_feature_importance_auto(df, kpi)  # feature
-    df = aggregate_columns_by_date(df, date_column=date_column)
-    df_ts = df
-    del df, encoder
-    df = df_ts.drop(date_column, axis=1, inplace=False)
 
-    df_prophet = prepare_prophet_data(df_ts, date_column, kpi, regressors)
-    model = Prophet(
-        n_changepoints=100,
-        changepoint_prior_scale=0.2,
-        seasonality_mode="multiplicative",
-        yearly_seasonality=True,
-        weekly_seasonality=True,
-        daily_seasonality=True,
-    )
-
-    for regressor in regressors:
-        model.add_regressor(regressor)
-
-    model.fit(df_prophet)
-
+    daily = daily_series(df, date_column)
+    model = fit_kpi_model(daily, date_column, kpi, regressors)
     forecasted_regressors_df = forecast_regressors_for_date_range(
-        start_date, end_date, df_ts, regressors, date_column, forecast_periods
+        start_date, end_date, daily, regressors, date_column, forecast_periods
     )
+    df_new = adjust_columns(daily, forecasted_regressors_df, adjustments)
 
-    df_new = adjust_columns(df_ts, forecasted_regressors_df, adjustments)
-
-    fig = plot_actual_vs_forecast(
-        historical_data=df_ts,
+    return plot_actual_vs_forecast(
+        historical_data=daily,
         forecasted_values_df=forecasted_regressors_df,
-        modified_forecast_df=df_new,  # adjustment_df <- modified_forecasted_regressors_df
+        modified_forecast_df=df_new,
         model=model,
         kpi=kpi,
         date_column=date_column,
         past_months=no_of_months,
         forecast_months=no_of_months,
     )
-
-    return fig
 
 
 def prepare_prophet_data(df, date_column, target_column, regressors):

@@ -102,3 +102,34 @@ def separated_groups(groups: int, seed: int = 0, rows_per_group: int = 60) -> pd
     centres = rng.uniform(-20, 20, (groups, 2))
     points = np.vstack([rng.normal(c, 0.5, (rows_per_group, 2)) for c in centres])
     return pd.DataFrame(points, columns=["f", "g"])
+
+
+def order_history(days: int = 730, seed: int = 0) -> pd.DataFrame:
+    """Order-level sales with known structure, for forecasting.
+
+    Orders per day follow a weekly and a yearly cycle; each order's revenue is
+    Units * Unit Price * (1 - Discount). Discount is a rate (a deeper promotion
+    every third month), Units and Revenue are amounts. A forecaster that is
+    worth using must beat a flat recent average on this.
+    """
+    rng = np.random.default_rng(seed)
+    dates = pd.date_range("2023-01-01", periods=days, freq="D")
+    weekly = np.where(dates.dayofweek >= 5, 0.6, 1.1)
+    yearly = 1 + 0.35 * np.sin(2 * np.pi * (dates.dayofyear - 80) / 365.25)
+    orders_per_day = rng.poisson(8 * weekly * yearly)
+    order_dates = np.repeat(dates, orders_per_day)
+    n = len(order_dates)
+    promo = np.isin(order_dates.month, [3, 6, 9, 12])
+    units = rng.poisson(20, n) + 1
+    price = rng.normal(500, 30, n).round(2)
+    discount = (np.where(promo, 0.2, 0.08) + rng.normal(0, 0.02, n)).clip(0, 0.5).round(3)
+    return pd.DataFrame(
+        {
+            DATE: order_dates.strftime("%Y-%m-%d"),
+            "Region": rng.choice(["North", "South", "East", "West"], n),
+            "Units": units,
+            "Unit Price": price,
+            "Discount": discount,
+            KPI: (units * price * (1 - discount) * rng.normal(1, 0.05, n)).round(2),
+        }
+    )
