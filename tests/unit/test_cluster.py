@@ -73,7 +73,7 @@ class TestClusterDefinitions:
         )
 
     def test_means_and_z_scores(self, labelled):
-        definitions = cluster._extract_cluster_definitions_hierarchical(labelled, ["x", "y"], "c")
+        definitions = cluster.segment_definitions(labelled, ["x", "y"], "c")
         high = definitions[1].set_index("feature")
         assert high.loc["x", "cluster_mean"] == 10 and high.loc["x", "overall_mean"] == 5
         assert (
@@ -81,11 +81,11 @@ class TestClusterDefinitions:
         )
 
     def test_most_distinctive_feature_first(self, labelled):
-        definitions = cluster._extract_cluster_definitions_hierarchical(labelled, ["y", "x"], "c")
+        definitions = cluster.segment_definitions(labelled, ["y", "x"], "c")
         assert definitions[0]["feature"].tolist() == ["x", "y"]
 
     def test_constant_feature_does_not_divide_by_zero(self, labelled):
-        definitions = cluster._extract_cluster_definitions_hierarchical(labelled, ["y"], "c")
+        definitions = cluster.segment_definitions(labelled, ["y"], "c")
         assert definitions[0]["z_score"].tolist() == [0]
 
 
@@ -140,10 +140,6 @@ class TestOptimisedClustering:
             str(folder), str(folder / filename_raw_data_csv()), str(folder / "features.pkl")
         )
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="definitions come from a separate Ward clustering, not from the segment's rows",
-    )
     def test_definitions_describe_their_own_rows(self, segment_inputs):
         self.run(segment_inputs)
         definitions = load_from_pickle(str(segment_inputs / filename_cluster_defs_dict_pkl()))

@@ -84,11 +84,6 @@ def test_definitions_exist_for_each_segment(client, project, root_summary):
         assert resp.get_json(), f"no definition for {name}"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="segments come from a Gaussian mixture, definitions from a separate agglomerative "
-    "clustering, so a definition describes rows that are not in its segment",
-)
 def test_definitions_describe_the_segment_rows(client, project, root_summary):
     for name in segment_sizes(root_summary):
         label = int(name.removeprefix("cluster_"))

@@ -32,17 +32,11 @@ def optimised_clustering(
     features = load_from_pickle(input_file_path_feature_rank_pkl)
 
     df, label_encoders = apply_label_encoding(df)
-    df_gmm, cluster_size_n = gaussian_clustering(df, features)
-    df_result, cluster_defs, target_summary = hierarchical_clustering_auto(
-        df=df,
-        feature_cols=features,
-        cluster_size_n=cluster_size_n,
-        cluster_target=None,
-        range_n_clusters=range(2, 11),
-        random_state=42,
-    )
+    df_gmm, _ = gaussian_clustering(df, features)
+    # Definitions must describe the rows each segment actually holds, so they
+    # come from the same labels that split the rows.
+    cluster_defs = segment_definitions(df_gmm, features, "hierarchical_cluster")
     save_to_pickle(cluster_defs, os.path.join(directory_project, filename_cluster_defs_dict_pkl()))
-    del df_result, target_summary, cluster_defs
     df_gmm = reverse_label_encoding(df, label_encoders)
     hierarchical_clustering_to_csv(df_gmm, directory_project)
 
@@ -177,16 +171,14 @@ def hierarchical_clustering_auto(
         target_summary = pd.DataFrame()
 
     # (G) Extract cluster definitions (feature z-scores)
-    cluster_definitions = _extract_cluster_definitions_hierarchical(
+    cluster_definitions = segment_definitions(
         df_out=df_out, feature_cols=feature_cols, cluster_col="hierarchical_cluster"
     )
 
     return df_out, cluster_definitions, target_summary
 
 
-def _extract_cluster_definitions_hierarchical(
-    df_out, feature_cols, cluster_col="hierarchical_cluster"
-):
+def segment_definitions(df_out, feature_cols, cluster_col="hierarchical_cluster"):
     """
     Helper function:
       For each hierarchical cluster, compute:
