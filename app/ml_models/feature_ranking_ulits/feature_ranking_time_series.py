@@ -4,6 +4,7 @@ from lightgbm import LGBMClassifier, LGBMRegressor
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import Lasso, LogisticRegression
 from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier, XGBRegressor
 
 
@@ -53,7 +54,9 @@ def ensemble_feature_importance_auto(
     model_rf.fit(X_train, y_train)
     # model_lgb.fit(X_train, y_train)
     model_xgb.fit(X_train, y_train)
-    model_lin.fit(X_train, y_train)
+    # A linear coefficient is in units of its feature, so it is only comparable
+    # across features after standardising; trees do not need this.
+    model_lin.fit(StandardScaler().fit_transform(X_train), y_train)
 
     # 6) Get raw importances
     rf_imp = _extract_importance(model_rf, features)

@@ -83,10 +83,6 @@ def test_method_is_reproducible(method, drivers):
     np.testing.assert_allclose(runs[0], runs[1])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the linear model runs on unscaled features, so its importance depends on units",
-)
 def test_linear_importance_does_not_depend_on_units(drivers):
     x, y = drivers
     pick = lambda r: r.set_index("feature").loc["neg_strong", "linear_importance"]  # noqa: E731
