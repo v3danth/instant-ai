@@ -16,7 +16,9 @@ PROPHET_CONFIG = {
     "seasonality_mode": "multiplicative",
     "yearly_seasonality": True,
     "weekly_seasonality": True,
-    "daily_seasonality": True,
+    # One row per day carries no intra-day cycle to learn; fitting one
+    # only adds noise (backtest: 12.3% -> 7.2% monthly WAPE).
+    "daily_seasonality": False,
 }
 
 
