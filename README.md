@@ -123,6 +123,7 @@ numbers in the commit message:
 
 ```bash
 python -m evals.ranking_eval          # driver ranking (about 20 s)
+python -m evals.segmentation_eval     # segments, definitions, cost at 10k/20k rows (about 15 s)
 ```
 
 Tests marked `xfail` pin known bugs, each with its cause in the `reason`. When a fix
