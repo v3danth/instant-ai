@@ -62,6 +62,19 @@ def ranking_accuracy(seeds: list[int]) -> dict:
     }
 
 
+def many_valued_noise_wins(seeds: list[int]) -> int:
+    """Impurity importances favour columns with many distinct values (dates,
+    IDs, cities). Count datasets where a 1000-valued noise column beats a driver."""
+    wins = 0
+    for seed in seeds:
+        x, y = signed_drivers(seed)
+        x["id_noise"] = np.random.default_rng(100 + seed).integers(0, 1000, len(x))
+        result = silently(feature_rank.compute_feature_rankings, x.assign(target=y), "target", [])
+        order = result["Feature"].tolist()
+        wins += order.index("id_noise") < max(order.index(d) for d in SIGNED_DRIVERS)
+    return wins
+
+
 def method_order(method: str, seed: int = 0) -> list[str]:
     """Order as the ensemble consumes it: rank_score sorts by Normalized_Importance."""
     x, y = signed_drivers(seed)
@@ -139,6 +152,7 @@ def main() -> None:
     )
     print(f"  exact driver order recovered     {accuracy['exact']}/{n}")
     print(f"  noise ranked above a real driver {accuracy['noise_wins']}/{n}")
+    print(f"  many-valued noise above a driver {many_valued_noise_wins(seeds)}/{n}")
     print("  per-method order (dataset 0):")
     for method in METHODS:
         print(f"    {method:22s} {' > '.join(method_order(method))}")

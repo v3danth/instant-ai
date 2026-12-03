@@ -117,6 +117,14 @@ locally and is skipped otherwise; no Celery worker is needed, because tasks run 
 Tests use their own storage (a temporary projects folder, the `instant-ai-test` database
 and Redis database 15), so real projects are never touched.
 
+`evals/` measures whether the ML is *right*, not just whether it runs, on data with a
+known answer. Rerun the relevant eval before and after any model change and quote both
+numbers in the commit message:
+
+```bash
+python -m evals.ranking_eval          # driver ranking (about 20 s)
+```
+
 Tests marked `xfail` pin known bugs, each with its cause in the `reason`. When a fix
 lands, the test starts passing and pytest fails it as `XPASS(strict)`: remove the
 marker in the same change.
