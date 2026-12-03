@@ -157,11 +157,6 @@ def test_onehot_weights_missing_before_ranking(client, project):
     assert resp.status_code == 400
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="re-splitting writes the new cluster_N folders without removing old ones, so a "
-    "segment from an earlier split is still listed",
-)
 def test_resplit_drops_stale_segments(app, client, project):
     stale = os.path.join(segment_dir(app, project, [1]), "cluster_9")
     os.makedirs(stale)

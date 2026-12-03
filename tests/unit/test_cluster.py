@@ -103,6 +103,29 @@ class TestClusterWeights:
         assert cluster.get_cluster_weights({}, 7).empty
 
 
+class TestRemoveSegments:
+    def test_removes_segment_folders_and_their_children(self, tmp_path):
+        (tmp_path / "cluster_0" / "cluster_1").mkdir(parents=True)
+        (tmp_path / "cluster_12").mkdir()
+        cluster.remove_segments(str(tmp_path))
+        assert list(tmp_path.iterdir()) == []
+
+    def test_keeps_files_and_other_folders(self, tmp_path):
+        (tmp_path / "data_raw.csv").write_text("a\n")
+        (tmp_path / "cluster_x").mkdir()
+        (tmp_path / "cluster_3.csv").write_text("a\n")
+        cluster.remove_segments(str(tmp_path))
+        assert sorted(p.name for p in tmp_path.iterdir()) == [
+            "cluster_3.csv",
+            "cluster_x",
+            "data_raw.csv",
+        ]
+
+    def test_missing_folder_raises(self, tmp_path):
+        with pytest.raises(FileNotFoundError):
+            cluster.remove_segments(str(tmp_path / "missing"))
+
+
 class TestWriteSegments:
     def test_one_folder_per_segment_with_all_files(self, tmp_path):
         data = sales_frame(rows=20).assign(hierarchical_cluster=[0] * 12 + [1] * 8)
@@ -151,9 +174,6 @@ class TestOptimisedClustering:
                 rows["Units"].mean()
             ), folder.name
 
-    @pytest.mark.xfail(
-        strict=True, reason="segment folders from an earlier split are never removed"
-    )
     def test_resplit_removes_old_segments(self, segment_inputs):
         stale = segment_inputs / "cluster_9" / "cluster_0"
         stale.mkdir(parents=True)

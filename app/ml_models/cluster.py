@@ -1,4 +1,6 @@
 import os
+import re
+import shutil
 
 import numpy as np
 import pandas as pd
@@ -71,7 +73,20 @@ def gaussian_clustering(df, features):
     return df, best_k
 
 
+def remove_segments(directory_project: str) -> None:
+    """Delete the segment folders (cluster_<n>) directly under a folder.
+
+    A new split replaces the old one, and every segment below the old one
+    describes rows that may no longer be grouped that way.
+    """
+    for name in os.listdir(directory_project):
+        path = os.path.join(directory_project, name)
+        if re.fullmatch(r"cluster_\d+", name) and os.path.isdir(path):
+            shutil.rmtree(path)
+
+
 def hierarchical_clustering_to_csv(data, directory_project):
+    remove_segments(directory_project)
 
     for cluster in data["hierarchical_cluster"].unique():
         cluster_df = data[data["hierarchical_cluster"] == cluster].drop(
