@@ -7,7 +7,7 @@ import pytest
 from flask import jsonify
 
 from app.utils.filename_utils import filename_feature_rank_list_pkl, filename_raw_data_csv
-from tests.conftest import TEST_REDIS_DB, create_project, upload
+from tests.conftest import TEST_REDIS_DB, create_project, rank, upload
 from tests.sample_data import CONSTANT, KPI, KPI_LIST, sales_frame
 
 pytestmark = pytest.mark.services
@@ -218,6 +218,30 @@ class TestModelUtils:
 
         with pytest.raises(ValueError, match="Invalid Project ID"):
             get_project_columns("missing", "x.csv")
+
+    def test_kpi_list_from_latest_ranking(self, app, client):
+        from app.utils.model_utils import project_kpi_list
+
+        project_id = create_project(client)
+        upload(client, project_id)
+        rank(client, project_id)
+        assert project_kpi_list(project_id) == KPI_LIST
+
+    def test_kpi_list_skips_tasks_without_one(self, app, model):
+        from app.utils.model_utils import project_kpi_list
+
+        project_id = new_id()
+        model.create_project(project_id, "n", "d")
+        for params in ({"kpi_list": ["A", "B"]}, {"path": [0]}):
+            model.add_task_metadata(
+                project_id, "t", {"status": "p", "start_time": "t", "params": params}
+            )
+        assert project_kpi_list(project_id) == ["A", "B"]
+
+    def test_kpi_list_of_unknown_project_is_empty(self, app):
+        from app.utils.model_utils import project_kpi_list
+
+        assert project_kpi_list("missing") == []
 
     def test_project_info(self, app, client):
         from app.utils.model_utils import get_project_info

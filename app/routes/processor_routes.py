@@ -19,7 +19,7 @@ from app.tasks import (
     async_time_series_analysis,
 )
 from app.utils.filename_utils import filename_feature_rank_list_pkl, filename_raw_data_csv
-from app.utils.model_utils import get_all_running_tasking, get_project_columns
+from app.utils.model_utils import get_all_running_tasking, get_project_columns, project_kpi_list
 from app.utils.os_utils import directory_project_path_full
 
 processor_routes = Blueprint("processor_routes", __name__)
@@ -324,6 +324,7 @@ def start_feature_weight_onehot(project_id, task_key=None, task_params=None):
     request_data_json = request.get_json()
     list_path = request_data_json.get("path")
     kpi = request_data_json.get("kpi")
+    kpi_list = request_data_json.get("kpi_list") or project_kpi_list(project_id)
 
     if not os.path.isfile(
         os.path.join(directory_project_path_full(project_id, list_path), filename_raw_data_csv())
@@ -336,7 +337,7 @@ def start_feature_weight_onehot(project_id, task_key=None, task_params=None):
     # Start task
     result = async_optimised_feature_rank_one_hot_encoded.apply_async(
         args=[kpi, directory_project_path_full(project_id, list_path)],
-        kwargs={"project_id": project_id, "task_key": task_key},
+        kwargs={"project_id": project_id, "task_key": task_key, "other_kpis": kpi_list},
     )
 
     return (

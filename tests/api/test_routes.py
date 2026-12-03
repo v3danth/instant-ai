@@ -255,9 +255,6 @@ class TestRanking:
 
 
 class TestSegmentRanking:
-    @pytest.mark.xfail(
-        strict=True, reason="the one-hot ranking has no way to exclude the project's other KPIs"
-    )
     @pytest.mark.parametrize(
         "body", [{}, {"kpi_list": KPI_LIST}], ids=["project-kpis", "request-kpis"]
     )

@@ -184,12 +184,14 @@ def async_optimised_feature_rank(
 @celery.task(bind=True)
 @update_task_status(project_model.collection, "tasks")
 def async_optimised_feature_rank_one_hot_encoded(
-    self, kpi, directory_project, project_id: str, task_key
+    self, kpi, directory_project, project_id: str, task_key, other_kpis=()
 ):
     try:
         # TODO remove Pickle file
         raw_data_file = os.path.join(directory_project, filename_raw_data_csv())
-        generate_optimized_feature_rankings_one_hot_encoded(kpi, directory_project, raw_data_file)
+        generate_optimized_feature_rankings_one_hot_encoded(
+            kpi, directory_project, raw_data_file, other_kpis
+        )
         return {"status": "Feature ranking completed"}
     except Exception as e:
         raise e

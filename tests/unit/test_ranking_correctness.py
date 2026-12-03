@@ -95,11 +95,6 @@ def test_linear_importance_does_not_depend_on_units(drivers):
     assert pick(after) == pytest.approx(pick(before), rel=0.01)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=TypeError,
-    reason="the one-hot ranking has no way to exclude the project's other KPIs",
-)
 def test_onehot_ranking_excludes_other_kpis(tmp_path):
     path = tmp_path / "data.csv"
     sales_frame(rows=200).to_csv(path, index=False)

@@ -41,10 +41,12 @@ def generate_optimized_feature_rankings(
 
 
 def generate_optimized_feature_rankings_one_hot_encoded(
-    kpi, directory_project: str, input_file_path_raw_data_csv: str
+    kpi, directory_project: str, input_file_path_raw_data_csv: str, other_kpis=()
 ):
-
+    """Other KPIs are outcomes, often computed from this one (Margin from
+    Revenue), so ranking them as drivers would only report that link."""
     df = pd.read_csv(input_file_path_raw_data_csv)
+    df = df.drop(columns=[k for k in other_kpis if k != kpi], errors="ignore")
     df = prepare_data_for_feature_ranking(df, target_col=kpi)
     top_features = ensemble_feature_importance_auto(df, kpi)
 

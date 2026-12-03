@@ -36,6 +36,20 @@ def get_project_columns(project_id, raw_data_file):
     return columns
 
 
+def project_kpi_list(project_id: str) -> list:
+    """The KPIs the user declared in their latest ranking request.
+
+    Routes that rank one KPI need the others so they are not reported as its
+    drivers, and older clients do not send them again.
+    """
+    project = project_model.collection.find_one({"_id": project_id}, {"tasks.params.kpi_list": 1})
+    for task in reversed((project or {}).get("tasks", [])):
+        kpis = task.get("params", {}).get("kpi_list")
+        if kpis:
+            return kpis
+    return []
+
+
 def get_project_info(project_id):
     """
     Fetches all projects from the project model.
