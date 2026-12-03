@@ -178,6 +178,19 @@ class TestExecuteAlgorithm:
         assert feature_rank.execute_feature_ranking_algorithm(algorithm, *drivers, FEATURES) is None
 
 
+class TestScaledToUnitRange:
+    def test_scales_lowest_to_zero_and_highest_to_one(self):
+        out = feature_rank.scaled_to_unit_range(pd.Series([2.0, 4.0, 6.0]))
+        assert out.tolist() == [0, 0.5, 1]
+
+    def test_equal_values_are_all_one(self):
+        assert feature_rank.scaled_to_unit_range(pd.Series([3.0, 3.0])).tolist() == [1.0, 1.0]
+
+    def test_rejects_text(self):
+        with pytest.raises(TypeError):
+            feature_rank.scaled_to_unit_range(pd.Series(["a", "b"]))
+
+
 class TestNormalizeImportance:
     def test_scales_to_unit_range(self):
         out = feature_rank.normalize_importance(importance_frame([2.0, 4.0, 6.0]))
@@ -187,10 +200,6 @@ class TestNormalizeImportance:
         out = feature_rank.normalize_importance(importance_frame([-1.0, 1.0]))
         assert out["Normalized_Importance"].tolist() == [0, 1]
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="max - min is 0 when every importance is equal, so every score becomes NaN",
-    )
     def test_equal_importances_are_not_nan(self):
         out = feature_rank.normalize_importance(importance_frame([1.0, 1.0]))
         assert out["Normalized_Importance"].notna().all()
@@ -235,9 +244,9 @@ class TestComputeImpactScore:
         df = pd.DataFrame({"Feature": ["a", "b", "c"], "Weighted_Rank_Score": [1.0, None, 0.5]})
         assert feature_rank.compute_impact_score(df)["Impact_Score"].tolist() == [1, 0, 0.5]
 
-    def test_no_score_columns_gives_nan(self):
+    def test_no_score_columns_gives_equal_scores(self):
         out = feature_rank.compute_impact_score(pd.DataFrame({"Feature": ["a", "b"]}))
-        assert out["Impact_Score"].isna().all()
+        assert out["Impact_Score"].tolist() == [1.0, 1.0]
 
 
 class TestRunAllAlgorithms:

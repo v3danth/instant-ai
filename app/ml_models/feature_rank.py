@@ -151,10 +151,17 @@ def run_all_ranking_algorithms(algorithms, X, Y, feature_vars, weights):
     return impact_data
 
 
+def scaled_to_unit_range(values: pd.Series) -> pd.Series:
+    """Min-max scale to 0..1. Equal values carry no ordering, so they all get
+    1.0 (equally important) instead of the NaN that 0 / 0 would give."""
+    spread = values.max() - values.min()
+    if spread == 0:
+        return pd.Series(1.0, index=values.index)
+    return (values - values.min()) / spread
+
+
 def normalize_importance(result):
-    result["Normalized_Importance"] = (result["Importance"] - result["Importance"].min()) / (
-        result["Importance"].max() - result["Importance"].min()
-    )
+    result["Normalized_Importance"] = scaled_to_unit_range(result["Importance"])
     return result
 
 
@@ -168,10 +175,9 @@ def compute_rank_score(result, algorithm, weights):
 
 # Helper Function to compute the final impact score
 def compute_impact_score(impact_data):
-    impact_data["Impact_Score"] = impact_data.filter(like="Weighted_Rank_Score").sum(axis=1)
-    impact_data["Impact_Score"] = (
-        impact_data["Impact_Score"] - impact_data["Impact_Score"].min()
-    ) / (impact_data["Impact_Score"].max() - impact_data["Impact_Score"].min())
+    impact_data["Impact_Score"] = scaled_to_unit_range(
+        impact_data.filter(like="Weighted_Rank_Score").sum(axis=1)
+    )
     return impact_data
 
 

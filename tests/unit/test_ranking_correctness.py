@@ -120,7 +120,6 @@ def test_compute_feature_rankings_leaves_kpi_list_alone(drivers):
     assert kpis == ["other"]
 
 
-@pytest.mark.xfail(strict=True, reason="min-max scaling divides by zero when every score is equal")
 def test_impact_score_of_equal_features_is_not_nan():
     df = importance_frame([1.0, 1.0]).rename(columns={"Importance": "Weighted_Rank_Score"})
     assert feature_rank.compute_impact_score(df)["Impact_Score"].notna().all()
