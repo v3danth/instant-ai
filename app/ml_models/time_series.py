@@ -121,7 +121,6 @@ def forecast_regressors_for_date_range(
             & (forecast_regressor["ds"] <= end_date)
         ][["ds", "yhat"]]
 
-        future_values["yhat"] = future_values["yhat"].astype(int)
         future_regressor_values[regressor] = future_values.set_index("ds")
 
     future_df = pd.DataFrame({"ds": pd.date_range(start=start_date, end=end_date)})

@@ -27,9 +27,6 @@ def two_orders_a_day():
 
 
 class TestRegressorForecast:
-    @pytest.mark.xfail(
-        strict=True, reason="forecast_regressors_for_date_range casts yhat to int: 0.14 -> 0"
-    )
     def test_fractional_regressor_keeps_its_level(self):
         history = rate_history()
         start = history[DATE].max() + pd.Timedelta(days=1)
