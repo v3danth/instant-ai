@@ -6,6 +6,9 @@ from prophet import Prophet
 from app.data_preparation_ulits.aggregate import aggregate_columns_by_date
 from app.data_preparation_ulits.one_hot_encode import apply_one_hot_encoding
 
+# pandas 3 removed the "M" alias for month end.
+MONTH_END = "ME"
+
 # Settings for the KPI model; evals/forecast_eval.py backtests them.
 PROPHET_CONFIG = {
     "n_changepoints": 100,
@@ -146,16 +149,18 @@ def plot_actual_vs_forecast(
     past_months=12,
     forecast_months=12,
 ):
-    historical_data[date_column] = pd.to_datetime(historical_data[date_column])
-    last_actual_data = (
-        historical_data.set_index(date_column).last(f"{past_months}M").resample("M").sum()
-    )
+    history = historical_data.assign(
+        **{date_column: pd.to_datetime(historical_data[date_column])}
+    ).set_index(date_column)
+    # Whole calendar months: a window counted back from the last day would
+    # start with a stub of a few days that plots as a near-zero month.
+    last_actual_data = history.resample(MONTH_END).sum().tail(past_months)
     forecast_original = model.predict(forecasted_values_df.rename(columns={"ds": "ds"}))
     forecast_original["ds"] = pd.to_datetime(forecast_original["ds"])
-    forecast_original_monthly = forecast_original.set_index("ds").resample("M").sum()
+    forecast_original_monthly = forecast_original.set_index("ds").resample(MONTH_END).sum()
     forecast_modified = model.predict(modified_forecast_df.rename(columns={"ds": "ds"}))
     forecast_modified["ds"] = pd.to_datetime(forecast_modified["ds"])
-    forecast_modified_monthly = forecast_modified.set_index("ds").resample("M").sum()
+    forecast_modified_monthly = forecast_modified.set_index("ds").resample(MONTH_END).sum()
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(

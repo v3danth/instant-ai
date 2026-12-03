@@ -13,8 +13,6 @@ from app.routes.time_series_routes import get_encoded_columns_for_column
 from app.utils import dynamic_time_series_utils as daily
 from tests.sample_data import DATE, KPI, sales_frame
 
-PANDAS_LAST = "plot_actual_vs_forecast calls DataFrame.last, removed in pandas 3"
-
 
 class StubModel:
     """Stands in for a fitted Prophet model: predicts y = 2 * day of month."""
@@ -124,19 +122,25 @@ def stub_forecast_inputs(monthly_history):
 
 
 class TestPlotActualVsForecast:
-    @pytest.mark.xfail(strict=True, raises=AttributeError, reason=PANDAS_LAST)
     def test_three_traces(self, monthly_history):
         fig = time_series.plot_actual_vs_forecast(
             *stub_forecast_inputs(monthly_history), KPI, DATE, 3, 3
         )
         assert len(fig.data) == 3
 
-    @pytest.mark.xfail(strict=True, raises=AttributeError, reason=PANDAS_LAST)
     def test_forecast_limited_to_requested_months(self, monthly_history):
         fig = time_series.plot_actual_vs_forecast(
             *stub_forecast_inputs(monthly_history), KPI, DATE, 3, 2
         )
         assert len(fig.data[1].x) == 2
+
+    def test_actuals_cover_the_last_months_only(self, monthly_history):
+        fig = time_series.plot_actual_vs_forecast(
+            *stub_forecast_inputs(monthly_history), KPI, DATE, 3, 3
+        )
+        months = pd.DatetimeIndex(fig.data[0].x)
+        assert list(months.month) == [4, 5, 6]
+        assert fig.data[0].y[-1] == pytest.approx(monthly_history[KPI].tail(30).sum())
 
     def test_missing_date_column_raises(self, monthly_history):
         with pytest.raises(KeyError):
@@ -152,14 +156,12 @@ class TestTimeSeriesAnalysis:
         monthly_history.assign(Region="North").to_csv(path, index=False)
         return str(path)
 
-    @pytest.mark.xfail(strict=True, raises=AttributeError, reason=PANDAS_LAST)
     def test_returns_forecast_figure(self, tmp_path, history_csv):
         fig = time_series.time_series_analysis(
             str(tmp_path), history_csv, KPI, 2, DATE, {}, ["Units"]
         )
         assert len(fig.data) == 3
 
-    @pytest.mark.xfail(strict=True, raises=AttributeError, reason=PANDAS_LAST)
     def test_adjustment_changes_modified_forecast(self, tmp_path, history_csv):
         fig = time_series.time_series_analysis(
             str(tmp_path), history_csv, KPI, 2, DATE, {"Units": "+50%"}, ["Units"]

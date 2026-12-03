@@ -17,11 +17,6 @@ def task_error(task_id) -> str:
     return str(celery.AsyncResult(task_id).result)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="time_series.py:151 calls DataFrame.last, removed in pandas 3",
-)
 def test_forecast_with_regressors(client):
     project_id = create_project(client, "forecast")
     upload(client, project_id)

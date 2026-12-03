@@ -659,9 +659,6 @@ class TestCeleryTasks:
             == "FAILURE"
         )
 
-    @pytest.mark.xfail(
-        strict=True, reason="time_series.py:151 calls DataFrame.last, removed in pandas 3"
-    )
     def test_time_series_task_saves_figure(self, project_dir):
         from app.tasks import async_time_series_analysis
 
@@ -670,9 +667,6 @@ class TestCeleryTasks:
         status, error = run(async_time_series_analysis, *args, project_id=project_id, task_key=None)
         assert status == "SUCCESS", error
 
-    @pytest.mark.xfail(
-        strict=True, reason="time_series.py:151 calls DataFrame.last, removed in pandas 3"
-    )
     def test_time_series_task_with_adjustment(self, project_dir):
         from app.tasks import async_time_series_analysis
 
