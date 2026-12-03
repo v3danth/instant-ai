@@ -5,6 +5,10 @@ next 90 days exactly as the app does (KPI model + forecast regressors), and
 score against what happened. WAPE = total absolute error / total actual, on
 daily values and on calendar-month totals (what the dashboard plots).
 
+Then the what-if: the app's adjustments ("+10% Discount") must move the
+forecast the way the data does. order_history's revenue is
+Units * Unit Price * (1 - Discount), so the true effects are known.
+
 Rerun before and after any change to app/ml_models/time_series.py and quote
 both numbers in the commit message.
 
@@ -69,6 +73,23 @@ def backtest(daily: pd.DataFrame, cutoffs: list[pd.Timestamp]) -> dict[str, dict
     return scores
 
 
+def what_if_effect(daily: pd.DataFrame, regressor: str, change: str) -> float:
+    """Percent change in the 90-day forecast when one regressor is adjusted."""
+    model = time_series.fit_kpi_model(daily, DATE, KPI, [regressor])
+    start = daily[DATE].max() + pd.Timedelta(days=1)
+    future = time_series.forecast_regressors_for_date_range(
+        start, start + pd.Timedelta(days=HORIZON_DAYS - 1), daily, [regressor], DATE
+    )
+    adjusted = time_series.adjust_columns(None, future, {regressor: change})
+    return 100 * (model.predict(adjusted)["yhat"].sum() / model.predict(future)["yhat"].sum() - 1)
+
+
+def true_effects(raw: pd.DataFrame) -> dict[str, float]:
+    """+10% on each order's discount or price, with everything else held."""
+    discount_cut = raw["Discount"] * 0.1 / (1 - raw["Discount"])
+    return {"Discount": -100 * (discount_cut * raw[KPI]).sum() / raw[KPI].sum(), "Unit Price": 10.0}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -92,6 +113,11 @@ def main() -> None:
     for name, s in scores.items():
         folds = ", ".join(f"{v:.1f}" for v in s["monthly"])
         print(f"{name:32s} {np.mean(s['daily']):10.1f}% {np.mean(s['monthly']):12.1f}%   {folds}")
+    if not args.csv:
+        print("What-if: +10% on one regressor, change in forecast revenue")
+        for regressor, truth in true_effects(raw).items():
+            effect = what_if_effect(daily, regressor, "+10%")
+            print(f"  {regressor:12s} app {effect:+5.1f}%   truth {truth:+5.1f}%")
 
 
 if __name__ == "__main__":

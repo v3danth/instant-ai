@@ -20,12 +20,25 @@ PROPHET_CONFIG = {
 }
 
 
+def rate_columns(df: pd.DataFrame) -> list[str]:
+    """Numeric columns whose every value is a proportion (0..1), such as a
+    discount. Summing those per day counts orders instead of measuring the
+    rate: two orders at 20% would read as 40%."""
+    numeric = df.select_dtypes(include="number")
+    return [c for c in numeric.columns if numeric[c].dropna().between(0, 1).all()]
+
+
 def daily_series(df: pd.DataFrame, date_column: str) -> pd.DataFrame:
-    """One row per date: categories become counts, numbers are summed."""
+    """One row per date: categories become counts, rates are averaged and
+    other numbers (amounts such as units or revenue) are summed."""
     df = df.copy()
     df[date_column] = pd.to_datetime(df[date_column])
-    encoded, _ = apply_one_hot_encoding(df)
-    return aggregate_columns_by_date(encoded, date_column=date_column)
+    rates = rate_columns(df)
+    encoded, _ = apply_one_hot_encoding(df.drop(columns=rates))
+    daily = aggregate_columns_by_date(encoded, date_column=date_column)
+    if not rates:
+        return daily
+    return daily.merge(df.groupby(date_column)[rates].mean().reset_index(), on=date_column)
 
 
 def fit_kpi_model(daily: pd.DataFrame, date_column: str, kpi: str, regressors: list) -> Prophet:

@@ -48,10 +48,22 @@ class TestDailySeries:
     def test_kpi_is_the_days_total(self):
         assert time_series.daily_series(two_orders_a_day(), DATE)[KPI].tolist() == [400, 100]
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="daily_series sums every column, so two orders at 20% read as a 40% discount",
-    )
     def test_rate_is_the_days_average(self):
         daily = time_series.daily_series(two_orders_a_day(), DATE)
         assert daily["Discount"].tolist() == pytest.approx([0.2, 0.2])
+
+    def test_amounts_are_summed_and_categories_counted(self):
+        orders = two_orders_a_day().assign(Units=[1, 2, 3, 4], Region=["N", "S", "N", "N"])
+        daily = time_series.daily_series(orders, DATE)
+        assert daily["Units"].tolist() == [3, 7]
+        assert daily[["N", "S"]].values.tolist() == [[1, 1], [2, 0]]
+
+
+class TestRateColumns:
+    def test_proportions_are_rates(self):
+        frame = pd.DataFrame({"Discount": [0.0, 0.5, 1.0], "Share": [0.2, None, 0.3]})
+        assert time_series.rate_columns(frame) == ["Discount", "Share"]
+
+    def test_amounts_and_text_are_not(self):
+        frame = pd.DataFrame({"Units": [0, 3], "Price": [0.5, 1.5], "Region": ["N", "S"]})
+        assert time_series.rate_columns(frame) == []
