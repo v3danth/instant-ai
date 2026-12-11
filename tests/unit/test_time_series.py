@@ -121,6 +121,50 @@ def stub_forecast_inputs(monthly_history):
     return monthly_history.copy(), future, future.copy(), StubModel()
 
 
+class ScaledModel(StubModel):
+    """Predicts the stub's forecast times the row's `lever` column."""
+
+    def predict(self, frame):
+        out = super().predict(frame)
+        return out.assign(yhat=out["yhat"] * frame["lever"].to_numpy())
+
+
+class FlatModel(StubModel):
+    def predict(self, frame):
+        return super().predict(frame).assign(yhat=100.0)
+
+
+class TestOriginalAndModified:
+    def future(self, lever=1.0):
+        return pd.DataFrame({"ds": pd.date_range("2024-07-01", periods=10), "lever": lever})
+
+    def test_without_a_baseline_both_come_from_the_model(self):
+        original, modified = time_series.original_and_modified(
+            ScaledModel(), None, self.future(), self.future(1.5)
+        )
+        assert (modified["yhat"] / original["yhat"]).tolist() == pytest.approx([1.5] * 10)
+        assert original["yhat"].iloc[0] == 2.0
+
+    def test_baseline_sets_the_level_and_the_model_the_effect(self):
+        original, modified = time_series.original_and_modified(
+            ScaledModel(), FlatModel(), self.future(), self.future(1.5)
+        )
+        assert original["yhat"].tolist() == [100.0] * 10
+        assert modified["yhat"].tolist() == pytest.approx([150.0] * 10)
+
+    def test_zero_forecast_days_are_left_unchanged(self):
+        original, modified = time_series.original_and_modified(
+            ScaledModel(), FlatModel(), self.future(0.0), self.future(1.5)
+        )
+        assert modified["yhat"].tolist() == original["yhat"].tolist()
+
+    def test_adjusted_frame_without_the_regressor_raises(self):
+        with pytest.raises(KeyError):
+            time_series.original_and_modified(
+                ScaledModel(), FlatModel(), self.future(), self.future().drop(columns="lever")
+            )
+
+
 class TestPlotActualVsForecast:
     def test_three_traces(self, monthly_history):
         fig = time_series.plot_actual_vs_forecast(

@@ -370,3 +370,33 @@ class TestGenerateOneHotRankings:
             feature_rank.generate_optimized_feature_rankings_one_hot_encoded(
                 "Nope", str(tmp_path), str(sales_csv)
             )
+
+
+# ---- blank cells in real exports -----------------------------------------------
+
+
+def gappy_frame(drivers):
+    x, y = drivers
+    frame = x.assign(kpi=y).astype(float)
+    frame.loc[frame.index[::7], "strong"] = np.nan
+    frame.loc[frame.index[:3], "kpi"] = np.nan
+    return frame
+
+
+def test_ranking_runs_on_data_with_blank_cells_and_keeps_the_true_driver_first(drivers):
+    ranked = feature_rank.compute_feature_rankings(gappy_frame(drivers), "kpi", [])
+    assert ranked["Feature"].iloc[0] == "strong"
+
+
+def test_rows_without_a_kpi_are_dropped_and_blank_features_take_the_median(drivers):
+    frame = gappy_frame(drivers)
+    x, y = feature_rank.without_gaps(frame, "kpi", list(drivers[0].columns))
+    assert len(x) == len(y) == len(frame) - 3
+    assert not x.isna().any().any()
+    assert x["strong"].iloc[4] == frame["strong"].iloc[3:].median()
+
+
+def test_a_column_that_is_entirely_blank_does_not_stop_the_ranking(drivers):
+    frame = gappy_frame(drivers).assign(empty=np.nan)
+    ranked = feature_rank.compute_feature_rankings(frame, "kpi", [])
+    assert ranked["Feature"].iloc[0] == "strong"

@@ -31,7 +31,10 @@ def process_and_describe_features(
         df.drop(columns=["created_date"], inplace=True)
 
     # Identify categorical and numerical features
-    cat_features = [feature for feature in df.columns if df[feature].dtype == "O"]
+    # pandas 3 reads text as `str`, older versions as `object`; both are text.
+    cat_features = [
+        feature for feature in df.columns if pd.api.types.is_string_dtype(df[feature])
+    ]
     num_features = [
         feature
         for feature in df.columns

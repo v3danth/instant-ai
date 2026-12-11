@@ -50,26 +50,34 @@ def optimised_clustering(
 
 
 def gaussian_clustering(df, features):
-    scaler = StandardScaler()
     x = df[features]
-    x_scaled = scaler.fit_transform(x)
+    # The model rejects blank cells. Segments are learned from the complete
+    # rows only, so a filled-in value cannot invent a group of its own; a row
+    # with a blank then takes its column's median and joins the nearest segment.
+    complete = x.notna().all(axis=1).to_numpy()
+    filled = x.fillna(x.median(numeric_only=True)).fillna(0)
+    learn_from = filled[complete] if complete.sum() > max(SEGMENT_COUNTS) else filled
+    scaler = StandardScaler().fit(learn_from)
+    x_learn = scaler.transform(learn_from)
+    x_scaled = scaler.transform(filled)
 
-    labels_by_k = {
+    models = {
         # One random start can settle in a poor local optimum (two clean groups
         # scored 0.54 instead of 0.95), so keep the best of a few.
-        k: GaussianMixture(k, covariance_type="full", n_init=3, random_state=0).fit_predict(
-            x_scaled
-        )
+        k: GaussianMixture(k, covariance_type="full", n_init=3, random_state=0).fit(x_learn)
         for k in SEGMENT_COUNTS
     }
     scores = {
         k: silhouette_score(
-            x_scaled, labels, sample_size=min(len(x_scaled), SILHOUETTE_SAMPLE), random_state=0
+            x_learn,
+            model.predict(x_learn),
+            sample_size=min(len(x_learn), SILHOUETTE_SAMPLE),
+            random_state=0,
         )
-        for k, labels in labels_by_k.items()
+        for k, model in models.items()
     }
     best_k = max(scores, key=scores.get)
-    df["hierarchical_cluster"] = labels_by_k[best_k]
+    df["hierarchical_cluster"] = models[best_k].predict(x_scaled)
     return df, best_k
 
 

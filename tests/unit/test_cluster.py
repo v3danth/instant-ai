@@ -45,6 +45,18 @@ class TestGaussianClustering:
         with pytest.raises(KeyError):
             cluster.gaussian_clustering(blobs.copy(), ["missing"])
 
+    def test_blank_cells_do_not_stop_the_split_and_every_row_gets_a_segment(self, blobs):
+        gappy = blobs.astype({"f": float}).copy()
+        gappy.loc[gappy.index[::9], "f"] = float("nan")
+        labelled, k = cluster.gaussian_clustering(gappy, ["f", "g"])
+        assert k == 2 and labelled["hierarchical_cluster"].notna().all()
+
+    def test_blank_cells_stay_blank_in_the_data_that_is_returned(self, blobs):
+        gappy = blobs.astype({"f": float}).copy()
+        gappy.loc[gappy.index[::9], "f"] = float("nan")
+        labelled, _ = cluster.gaussian_clustering(gappy, ["f", "g"])
+        assert labelled["f"].isna().sum() == len(blobs.index[::9])
+
 
 class TestHierarchicalClustering:
     def test_requested_number_of_segments(self, blobs):

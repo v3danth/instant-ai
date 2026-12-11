@@ -37,12 +37,14 @@ def wape(predicted, actual) -> float:
 def app_forecast(train: pd.DataFrame, horizon: int, regressors: list) -> np.ndarray:
     """The app's pipeline from a cutoff: fit, forecast regressors, predict."""
     model = time_series.fit_kpi_model(train, DATE, KPI, regressors)
+    baseline_model = time_series.fit_kpi_model(train, DATE, KPI, []) if regressors else None
     start = train[DATE].max() + pd.Timedelta(days=1)
     end = start + pd.Timedelta(days=horizon - 1)
     future = time_series.forecast_regressors_for_date_range(
         start, end, train, regressors, DATE, horizon + 30
     )
-    return model.predict(future)["yhat"].clip(lower=0).to_numpy()
+    original, _ = time_series.original_and_modified(model, baseline_model, future, future)
+    return original["yhat"].clip(lower=0).to_numpy()
 
 
 def recent_mean(train: pd.DataFrame, horizon: int) -> np.ndarray:
@@ -76,12 +78,14 @@ def backtest(daily: pd.DataFrame, cutoffs: list[pd.Timestamp]) -> dict[str, dict
 def what_if_effect(daily: pd.DataFrame, regressor: str, change: str) -> float:
     """Percent change in the 90-day forecast when one regressor is adjusted."""
     model = time_series.fit_kpi_model(daily, DATE, KPI, [regressor])
+    baseline_model = time_series.fit_kpi_model(daily, DATE, KPI, [])
     start = daily[DATE].max() + pd.Timedelta(days=1)
     future = time_series.forecast_regressors_for_date_range(
         start, start + pd.Timedelta(days=HORIZON_DAYS - 1), daily, [regressor], DATE
     )
     adjusted = time_series.adjust_columns(None, future, {regressor: change})
-    return 100 * (model.predict(adjusted)["yhat"].sum() / model.predict(future)["yhat"].sum() - 1)
+    original, modified = time_series.original_and_modified(model, baseline_model, future, adjusted)
+    return 100 * (modified["yhat"].sum() / original["yhat"].sum() - 1)
 
 
 def true_effects(raw: pd.DataFrame) -> dict[str, float]:

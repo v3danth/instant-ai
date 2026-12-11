@@ -40,10 +40,6 @@ class TestSummeriseCluster:
             r["Feature"] for r in summerise_cluster(str(tmp_path / "d.csv"), *outputs(tmp_path))
         ] == ["x"]
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="pandas 3 reads text as `str`, not `object`, so `dtype == 'O'` skips every categorical",
-    )
     def test_categoricals_are_summarised(self, sales_csv, tmp_path):
         rows = summerise_cluster(str(sales_csv), *outputs(tmp_path))
         assert {r["Feature"] for r in rows if r["Type"] == "Categorical"} >= set(CATEGORICAL)
@@ -73,10 +69,6 @@ class TestDescribeFeatures:
             json.loads(line)["Feature"] for line in (tmp_path / "out.json").read_text().splitlines()
         ]
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="same pandas 3 `dtype == 'O'` check as summerise_cluster, so categoricals are skipped",
-    )
     def test_categoricals_are_described(self, sales_csv, tmp_path):
         process_and_describe_features(str(sales_csv), *outputs(tmp_path))
         assert set(CATEGORICAL) <= set(pd.read_csv(tmp_path / "out.csv")["Feature"])

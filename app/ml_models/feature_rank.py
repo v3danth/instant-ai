@@ -58,11 +58,18 @@ def generate_optimized_feature_rankings_one_hot_encoded(
     pass
 
 
+def without_gaps(df, kpi, feature_vars):
+    """Real exports have blank cells and the ranking algorithms reject them:
+    rows with no KPI are dropped, a blank feature takes its column's median."""
+    known = df[df[kpi].notna()]
+    X = known[feature_vars]
+    return X.fillna(X.median(numeric_only=True)).fillna(0), known[kpi]
+
+
 def compute_feature_rankings(df, kpi, kpi_list):
     outcomes = {*kpi_list, kpi}
     feature_vars = [col for col in df.columns if col not in outcomes]
-    X = df[feature_vars]
-    Y = df[kpi]
+    X, Y = without_gaps(df, kpi, feature_vars)
 
     algorithms = [
         "f_test_anova",
