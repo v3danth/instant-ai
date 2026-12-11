@@ -486,6 +486,41 @@ curl -X POST http://localhost:8009/projects/PROJECT_ID/dataset/columns/mapping \
 
 ---
 
+## **Automatic Analysis**
+
+Built from `app/analytics`. `<analysis>` is one of `profile`, `drivers`, `forecast`,
+`anomalies`, `changes`, `segments`, `auto`.
+
+- **List analyses:** `GET /projects/analyses`
+- **Dataset profile (immediate):** `GET /projects/<project_id>/dataset/profile`
+- **Start an analysis (task):** `POST /projects/<project_id>/analysis/<analysis>`
+- **Read its result:** `POST /projects/<project_id>/analysis/<analysis>/result`
+- **Body (all optional):**
+  - `path` (list of integers): segment to analyse; `[]` or omitted is the whole dataset.
+  - `kpi` (string): outcome column; inferred from column names when omitted.
+  - `date_column` (string): timeline column; inferred when omitted.
+  - `kpi_list` (list of strings): other outcome columns to keep out of the drivers.
+  - `no_of_months` (integer, 1 to 36): forecast horizon, default 3.
+  - `days` (integer): length of each period compared by `changes`, default 28.
+  - `threshold` (number): anomaly cut-off, default 4.0.
+- **Responses:** start returns `202` with `task_id`; a bad parameter returns `400` with
+  what is allowed; a result that has not been run returns `404`. The result is read
+  with the same `path` and `kpi` it was started with.
+
+- **Example:**
+
+  ```bash
+  curl -X POST http://127.0.0.1:8009/projects/PROJECT_ID/analysis/auto \
+       -H "Content-Type: application/json" -d '{"kpi": "Revenue", "kpi_list": ["Margin"]}'
+  curl -X POST http://127.0.0.1:8009/projects/PROJECT_ID/analysis/auto/result \
+       -H "Content-Type: application/json" -d '{"kpi": "Revenue"}'
+  ```
+
+  The `auto` result holds `insights` (ranked `{kind, title, detail, importance}`), one
+  key per analysis that ran, and `skipped` with the reason for each that could not.
+
+---
+
 ### Notes
 
 - Replace `PROJECT_ID` with the appropriate project ID for your use case.
