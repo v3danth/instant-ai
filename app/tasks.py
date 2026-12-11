@@ -11,6 +11,7 @@ import pandas as pd
 from redis import Redis
 
 from app import celery
+from app.analytics import read_dataset, result_filename, run_analysis, save_result
 from app.data_preparation_ulits.drop_columns import drop_columns
 from app.data_preparation_ulits.mapping_columns import mapping_columns
 from app.ml_models.cluster import optimised_clustering
@@ -158,7 +159,10 @@ def async_save_file(self, directory_project: str, file_content, project_id: str)
     with open(filepath_raw_data, "wb") as f:
         f.write(file_content)
 
-    df = pd.read_csv(filepath_raw_data)
+    # Spreadsheet exports are often Latin-1 or start with a byte-order mark;
+    # every later step reads plain UTF-8, so the file is normalised once here.
+    df = read_dataset(filepath_raw_data)
+    df.to_csv(filepath_raw_data, index=False)
     columns = list(df.columns)
 
     project_model.collection.update_one({"_id": project_id}, {"$set": {"columns": columns}})
@@ -242,6 +246,20 @@ def async_optimised_clustering(
         return {"status": "Clustering completed"}
     except Exception as e:
         raise e
+
+
+@celery.task(bind=True)
+@update_task_status(project_model.collection, "tasks")
+def async_run_analysis(
+    self, kind: str, directory: str, body: dict[str, object], project_id: str, task_key: str
+) -> dict[str, str]:
+    """Run one analysis from app.analytics on a project or segment folder
+    and keep its result as JSON beside the data."""
+    df = read_dataset(os.path.join(directory, filename_raw_data_csv()))
+    kpi = body.get("kpi")
+    name = result_filename(kind, kpi if isinstance(kpi, str) else None)
+    save_result(os.path.join(directory, name), run_analysis(kind, df, body))
+    return {"status": f"{kind} analysis completed"}
 
 
 def generate_task_key(**kwargs):
