@@ -1,3 +1,31 @@
+[project]
+name = "instant-ai"
+version = "0.1.0"
+description = "Flask forecasting and ML service"
+requires-python = ">=3.11"
+dependencies = [
+    "Flask==3.1.3",
+    "Werkzeug==3.1.8",
+    "flask-cors==6.0.2",
+    "Flask-Compress==1.24",
+    "flasgger==0.9.7.1",
+    "celery==5.6.3",
+    "redis==7.4.0",
+    "pymongo==4.16.0",
+    "mysql-connector-python==9.6.0",
+    "psycopg2-binary==2.9.11",
+    "numpy==2.4.4",
+    "pandas==3.0.2",
+    "python-dateutil==2.9.0.post0",
+    "scikit-learn==1.8.0",
+    "mlxtend==0.24.0",
+    "lightgbm==4.6.0",
+    "xgboost==3.2.0",
+    "prophet==1.3.0",
+    "matplotlib==3.10.8",
+    "plotly==6.6.0",
+]
+
 [tool.black]
 line-length = 100
 skip-magic-trailing-comma = true
@@ -11,3 +39,27 @@ exclude = '''
     | pyproject\.toml
 )$
 '''
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["venv", "frontend-iai", "projects"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "PERF", "LOG", "T20", "ANN", "PTH", "C4", "RET"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ANN"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app/analytics", "app/routes/analysis_routes.py", "evals/analytics_eval.py"]
+strict = true
+ignore_missing_imports = true
+follow_imports = "silent"
+# pandas and numpy return loosely typed values; the package's own signatures are strict.
+warn_return_any = false
+# The older modules these call into (routes decorators, clustering) are untyped.
+disallow_untyped_calls = false
+disallow_untyped_decorators = false

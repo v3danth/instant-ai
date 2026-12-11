@@ -1,3 +1,6 @@
 pytest==9.0.2
 pytest-cov==7.0.0
 black==26.10.1
+ruff==0.17.7
+mypy==2.4.1
+pandas-stubs==3.1.2.261202
